@@ -63,6 +63,8 @@ from paleo_globe import DEFAULT_SHARPNESS, MAX_SHARPNESS, MAX_ZOOM, GlobeWidget
 from paleo_model import MAX_AGE, PaleoModel
 from paleogeography import UNITS, active_units, age_story
 from paleo_visual_data import PaleoVisualData, relief_legend
+from petroleum_panel import PetroleumPanel
+from petroleum_history_panel import PetroleumHistoryPanel
 
 
 BG = "#061322"
@@ -325,7 +327,7 @@ class CPS3CoordinateDialog(QDialog):
 class AtlasWindow(QMainWindow):
     def __init__(self):
         super().__init__()
-        self.setWindowTitle(f"{APP_NAME} {APP_VERSION} · Земля сквозь время")
+        self.setWindowTitle(f"{APP_NAME} {APP_VERSION} · Нефтегазовые системы")
         self.resize(1380, 820)
         self.setMinimumSize(1040, 660)
         self.directory = resource_dir()
@@ -333,7 +335,7 @@ class AtlasWindow(QMainWindow):
         self.model = PaleoModel(self.directory / "model")
         self.data = PaleoVisualData(self.directory, self.model.rasters)
         self.session_path = session_path()
-        self.age = 140.0
+        self.age = 0.0
         self.city = CITIES[0]
         self.compare_city = CITIES[1]
         self.reference_age = 0
@@ -371,17 +373,19 @@ class AtlasWindow(QMainWindow):
         full.setContentsMargins(18, 13, 18, 16)
         full.setSpacing(12)
         header = QHBoxLayout()
-        title = label("◉  ПАЛЕОАТЛАС", CYAN, 20, True)
+        title = label("PaleoPetroleum Atlas", CYAN, 20, True)
         header.addWidget(title)
-        header.addWidget(label("Живая Земля · 0–750 млн лет", MUTED, 10))
         header.addStretch()
-        header.addWidget(label("ЛОКАЛЬНО  ·  GPU", CYAN, 9, True))
         full.addLayout(header)
 
         body = QHBoxLayout()
         body.setSpacing(12)
         self.tabs = QTabWidget()
-        self.tabs.setFixedWidth(326)
+        self.tabs.setFixedWidth(352)
+        self.petroleum = PetroleumPanel(self)
+        self.tabs.addTab(self.petroleum, "Бассейны")
+        self.petroleum_history = PetroleumHistoryPanel(self)
+        self.tabs.addTab(self.petroleum_history, "НГМП")
         self._make_places_tab()
         self._make_polygon_tab()
         self._make_labels_tab()
@@ -411,6 +415,8 @@ class AtlasWindow(QMainWindow):
         globe_layout.addLayout(top)
         self.globe = GlobeWidget(self.data)
         self.globe.overlay = self.draw_overlay
+        self.globe.point_clicked = self._select_globe_basin
+        self.tabs.currentChanged.connect(lambda _index: self.globe.overlay_widget.update())
         self.globe.camera_changed = self._camera_changed
         self.globe.zoom_changed = self._zoom_changed
         self.globe.fps_changed.connect(self._fps_changed)
@@ -768,7 +774,10 @@ class AtlasWindow(QMainWindow):
         self.slider.blockSignals(True)
         self.slider.setValue(tick)
         self.slider.blockSignals(False)
-        self.age_label.setText(f"{self.age:.1f}" if self.playing else str(tick))
+        precise = self.playing or self.age != tick
+        self.age_label.setText(f"{self.age:.1f}".replace(".", ",") if precise else str(tick))
+        self.petroleum.age_changed()
+        self.petroleum_history.age_changed()
         mode, published_age, _, _ = self.data.frames(self.age)
         displayed = self.globe.displayed_frame or (mode, published_age)
         self.update_map_source(*displayed)
@@ -1134,9 +1143,19 @@ class AtlasWindow(QMainWindow):
         painter.setFont(QFont("Segoe UI", 10 if strong else 9, QFont.Bold))
         painter.drawText(int(x+radius+6), int(y-7), text)
 
+    def _select_globe_basin(self, point):
+        if self.tabs.currentWidget() is self.petroleum:
+            self.petroleum.pick(point)
+        elif self.tabs.currentWidget() is self.petroleum_history:
+            self.petroleum_history.pick(point)
+
     def draw_overlay(self, painter, cx, cy, radius):
         if radius <= 0:
             return
+        if self.tabs.currentWidget() is self.petroleum:
+            self.petroleum.paint_overlay(painter, cx, cy, radius)
+        elif self.tabs.currentWidget() is self.petroleum_history:
+            self.petroleum_history.paint_overlay(painter, cx, cy, radius)
         age = round(self.age)
         if self.tracks:
             for city, color in ((self.city, GOLD), (self.compare_city, CYAN)):
@@ -1190,6 +1209,8 @@ class AtlasWindow(QMainWindow):
                     if all_visible and first_visible:
                         path.lineTo(*first_visible)
                     painter.drawPath(path)
+        if self.tabs.currentWidget() in (self.petroleum, self.petroleum_history):
+            return
         occupied = []
         for city, color, strong in ((self.city, GOLD, True), (self.compare_city, CYAN, False)):
             x, y, z = self.project(*self.city_at(city), cx, cy, radius)
@@ -1333,10 +1354,11 @@ class AtlasWindow(QMainWindow):
 
 STYLE = """
 QWidget#root {background:#061322; color:#f4f8ee; font-family:'Segoe UI'; font-size:10pt;}
-QWidget#epochStops {background:#0c2130;}
+QWidget#epochStops, QWidget#petroleumPanel {background:#0c2130;}
+QWidget#petroleumPanel QLabel {color:#e8f6f4;}
 QFrame#card, QTabWidget::pane {background:#0c2130; border:1px solid #29506a; border-radius:8px;}
 QTabWidget::tab-bar {alignment:center;}
-QTabBar::tab {background:#143347; color:#a2bdc5; padding:10px 14px; border-radius:4px;}
+QTabBar::tab {background:#143347; color:#a2bdc5; padding:10px 9px; border-radius:4px;}
 QTabBar::tab:selected {background:#1e5a70; color:#ffffff;}
 QPushButton {background:#17445a; color:#f4f8ee; border:1px solid #27637c; border-radius:6px;
              padding:8px 10px; font-weight:600;}

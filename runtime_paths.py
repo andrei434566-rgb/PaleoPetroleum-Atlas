@@ -6,8 +6,8 @@ from pathlib import Path
 import sys
 
 
-APP_NAME = "MapSurfe"
-APP_VERSION = "1.1.2"
+APP_NAME = "PaleoPetroleum Atlas"
+APP_VERSION = "0.1.0"
 
 
 def is_frozen() -> bool:

@@ -27,8 +27,11 @@ vc_runtime_sources = {name.lower(): qt_directory / name for name in vc_runtime_n
 resources = [
     "paleodem_2024.zip", "cities500.sqlite", "README.md", "THIRD_PARTY_NOTICES.md",
     "model/scotese2024.rot", "model/scotese2024_polygons.gpml",
-    "model/SOURCE.md", "model/paleodem2024-source.json",
+    "model/SOURCE.md", "model/paleodem2024-source.json", "petroleum_data/chkalov.json",
+    "petroleum_data/petroleum_history.json",
 ]
+resources += [str(path.relative_to(root)) for path in sorted((root / "petroleum_data").glob("usgs_*"))
+              if path.suffix in (".geojson", ".json")]
 resources += [path.name for path in sorted(root.glob("*license*.txt"))]
 resources += [path.name for path in sorted(root.glob("LICENSE*")) if path.is_file()]
 datas = []

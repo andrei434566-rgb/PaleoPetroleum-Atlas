@@ -5,7 +5,7 @@ param(
 
 $ErrorActionPreference = "Stop"
 Set-Location $PSScriptRoot
-Write-Host "MapSurfe / PaleoAtlas - Windows setup" -ForegroundColor Cyan
+Write-Host "PaleoPetroleum Atlas - Windows setup" -ForegroundColor Cyan
 
 $venv = Join-Path $PSScriptRoot ".venv"
 $pythonExe = Join-Path $venv "Scripts\python.exe"
@@ -69,7 +69,11 @@ Write-Host "[3/3] Checking modules..." -ForegroundColor Cyan
 if ($LASTEXITCODE -ne 0) { throw "A runtime dependency is broken." }
 
 Write-Host ""
-Write-Host "MapSurfe setup is ready." -ForegroundColor Green
+if (-not (Test-Path (Join-Path $PSScriptRoot "petroleum_data\cgg_basins.geojson"))) {
+    & $pythonExe (Join-Path $PSScriptRoot "tools\fetch_cgg_basins.py")
+    if ($LASTEXITCODE -ne 0) { Write-Warning "CGG catalog download failed. Paleomaps remain available." }
+}
+Write-Host "PaleoPetroleum Atlas setup is ready." -ForegroundColor Green
 if (-not $SkipLaunch) {
     Write-Host "Opening PaleoAtlas... (logs: paleoatlas-qt-error.log)" -ForegroundColor Cyan
     & $pythonExe (Join-Path $PSScriptRoot "paleoatlas_qt.pyw")

@@ -22,7 +22,7 @@ from OpenGL.GL import (
     glTexParameterf, glTexParameteri, glUniform1f, glUniform1i, glUniform2f, glUseProgram,
     glViewport,
 )
-from PySide6.QtCore import Qt, Signal
+from PySide6.QtCore import Qt, Signal, Slot
 from PySide6.QtGui import QPainter
 from PySide6.QtOpenGLWidgets import QOpenGLWidget
 from PySide6.QtWidgets import QWidget
@@ -231,8 +231,9 @@ class GlobeWidget(QOpenGLWidget):
         self._drag = None
         self._fps_frames = 0
         self._fps_since = perf_counter()
-        self.image_ready.connect(self._accept_image)
+        self.image_ready.connect(self._accept_image, Qt.QueuedConnection)
         self.camera_changed = None
+        self.point_clicked = None
         self.zoom_changed = None
         self.overlay_widget = GlobeOverlay(self)
         self.overlay_widget.setGeometry(self.rect())
@@ -286,6 +287,7 @@ class GlobeWidget(QOpenGLWidget):
         else:
             self.image_ready.emit(key, image)
 
+    @Slot(object, object)
     def _accept_image(self, key, image):
         if self._closed:
             return
@@ -450,7 +452,11 @@ class GlobeWidget(QOpenGLWidget):
                 self.camera_changed()
 
     def mouseReleaseEvent(self, event):
-        self._drag = None
+        drag, self._drag = self._drag, None
+        if event.button() == Qt.LeftButton and drag and self.point_clicked:
+            position = event.position()
+            if abs(position.x()-drag[0]) + abs(position.y()-drag[1]) < 4:
+                self.point_clicked(position)
 
     def wheelEvent(self, event):
         steps = event.angleDelta().y()/120.0

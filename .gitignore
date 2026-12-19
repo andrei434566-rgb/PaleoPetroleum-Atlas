@@ -237,6 +237,12 @@ __marimo__/
 /paleodem_*.zip
 /paleodem_color_*/
 /paleosloy_session.json
+/petroleum_data/cgg_basins.geojson
+/petroleum_data/usgs_*.geojson
+!/petroleum_data/usgs_west_siberia.geojson
+/petroleum_data/usgs_publications.json
+/petroleum_data/user_assessments.json
+/PaleoPetroleum Atlas.lnk
 /paleoatlas-qt-error.log
 /MapSurfe-source.zip
 *.installing
